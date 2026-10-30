@@ -270,7 +270,7 @@ export class InputRequirementsComponent implements OnInit{
    @Output() onCreateNewProject = new EventEmitter<void>();
 
   @Output() generationSuccess = new EventEmitter<any>(); // Emit result to parent
-
+  private readonly apiTestingAppUrl = 'https://sage-script.onrender.com';
   isLoading: boolean = false;
   frameworkOptions: {key:string,value:string}[] = [];
   showOtherFrameworkInput = false;
@@ -443,7 +443,10 @@ private updateValidation(): void {
     const fwControl = this.inputForm.get('framework');
     const dbControl = this.inputForm.get('targetDatabase');
     const modelControl = this.inputForm.get('dataModelFile');
-    
+    if (type === 'api') {
+      window.location.assign(this.apiTestingAppUrl);
+      return;
+    }    
     fwControl?.clearValidators();
     dbControl?.clearValidators();
     modelControl?.clearValidators();
