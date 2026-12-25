@@ -30,7 +30,7 @@ import { BLOG_POSTS } from '../../../core/data/blog-post';
             <svg *ngIf="theme.isDarkTheme()" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" stroke-width="2"/></svg>
             <svg *ngIf="!theme.isDarkTheme()" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" stroke-width="2"/></svg>
         </button>
-    <button routerLink="/app" class="bg-highlight hover:bg-purple-700 text-white px-6 py-2.5 rounded-full font-bold transition-all shadow-lg shadow-highlight/20">
+    <button [routerLink]="['/app']" [queryParams]="{ view: 'services' }" class="bg-highlight hover:bg-purple-700 text-white px-6 py-2.5 rounded-full font-bold transition-all shadow-lg shadow-highlight/20">
       Get Started
     </button>
   </div>
@@ -58,7 +58,7 @@ import { BLOG_POSTS } from '../../../core/data/blog-post';
               Your AI-powered QA assistant. Transform user stories into comprehensive test cases and automation scripts — instantly.
             </p>
             <div class="flex flex-col sm:flex-row items-center justify-center space-y-4 sm:space-y-0 sm:space-x-4 pt-4">
-              <button routerLink="/app" class="w-full sm:w-auto px-10 py-4 bg-highlight text-white rounded-2xl font-black shadow-2xl hover:scale-105 transition-transform">Get Started</button>
+              <button [routerLink]="['/app']" [queryParams]="{ view: 'services' }" class="w-full sm:w-auto px-10 py-4 bg-highlight text-white rounded-2xl font-black shadow-2xl hover:scale-105 transition-transform">Get Started</button>
               <button [routerLink]="['/app']" [queryParams]="{ view: 'onboarding' }" class="w-full sm:w-auto px-10 py-4 border border-border-default rounded-2xl font-black hover:bg-bg-secondary transition-all">Try Demo</button>
             </div>
           </div>
@@ -440,14 +440,14 @@ export class LandingPageComponent implements AfterViewInit{
     { title: 'The Bulk Intelligence Engine', desc: 'Process multiple user stories simultaneously with parallel AI agents delivering comprehensive test suites.', icon: this.sanitizer.bypassSecurityTrustHtml('<path d="M13 10V3L4 14h7v7l9-11h-7z" stroke-width="2"/>') },
     { title: 'Transparent Agentic Reasoning', desc: 'Watch AI agents think in real-time — trace logic mapping, edge case detection, and data model validation.', icon:this.sanitizer.bypassSecurityTrustHtml( '<path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" stroke-width="2"/><path d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" stroke-width="2"/>' )},
     { title: 'Enterprise-Grade Maintenance', desc: 'Hierarchical folder systems and historical tracking keep your test suites organized at any scale.', icon: this.sanitizer.bypassSecurityTrustHtml('<path d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" stroke-width="2"/>' )},
-    { title: 'Seamless CI/CD Integration', desc: 'Export to Playwright, Selenium, or Cypress and push directly to GitHub with Jira linking.', icon: this.sanitizer.bypassSecurityTrustHtml('<path d="M8 9l4-4 4 4m0 6l-4 4-4-4" stroke-width="2"/>' ) }
+    { title: 'Seamless CI/CD Integration', desc: 'Generate tests for Playwright, Selenium, or Cypress and use them in your CI/CD workflow.', icon: this.sanitizer.bypassSecurityTrustHtml('<path d="M8 9l4-4 4 4m0 6l-4 4-4-4" stroke-width="2"/>' ) }
   ];
 
   features = [
     { tag: 'Bulk Processing', title: 'Bulk Story Processing: From Backlog to Script', desc: 'Stop wasting hours on manual entry. SageScript Bulk Generation Mode allows you to input multiple stories and acceptance criteria simultaneously.', img: '/assets/bulk.jpg' },
     { tag: 'Radical Transparency', title: 'Watch the AI Think: Live Agent Trace', desc: 'Open the Agent Status Modal to witness the live thought process of our Quality Strategist and Automation Builder agents.', img: '/assets/agent.jpg' },
     { tag: 'The Command Center', title: 'Unified Dashboard & History', desc: 'Track the entire quality history of your enterprise projects. Our folder system ensures maintainable organization at any volume.', img: '/assets/dash.jpg' },
-    { tag: 'CI/CD Ready', title: 'GitHub & Jira Ecosystem', desc: 'Don\'t just generate—deploy. Export framework-specific bundles and push code directly to your repositories in under 60 seconds.', img: '/assets/jira.jpg' }
+    { tag: 'CI/CD Ready', title: 'GitHub & Jira Ecosystem', desc: 'Keep generated tests aligned with your team\'s GitHub and Jira workflows.', img: '/assets/jira.jpg' }
   ];
 
   stats = [
@@ -497,7 +497,7 @@ export class LandingPageComponent implements AfterViewInit{
     },
     { 
       question: "Can I integrate SageScript with my existing CI/CD pipeline?", 
-      answer: "Yes. SageScript exports framework-specific bundles for Playwright, Selenium, and Cypress. You can push directly to GitHub and link results to Jira." 
+      answer: "SageScript generates framework-specific tests for Playwright, Selenium, and Cypress. Downloadable bundles and direct GitHub or Jira pushes are not currently available."
     },
     { 
       question: "How does the AI reasoning transparency work?", 

@@ -31,6 +31,9 @@ import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
           <button *ngIf="viewMode === 'stories'" (click)="viewMode = 'jobs'" class="px-6 py-3 border border-border-default rounded-2xl font-bold hover:bg-bg-primary transition-all">
              Back to Jobs
           </button>
+        <button (click)="onOpenApiTesting.emit()" class="px-6 py-3 border border-highlight/30 text-highlight rounded-2xl font-bold hover:bg-highlight/10 transition-all">
+          API Testing
+        </button>
         <button (click)="onNewGeneration.emit()" class="bg-highlight hover:bg-purple-700 text-white px-6 py-3 rounded-2xl font-bold flex items-center space-x-2 transition-all shadow-lg shadow-highlight/20">
           <span>+ New Generation</span>
         </button>
@@ -135,6 +138,7 @@ export class ProjectViewComponent implements OnInit, OnChanges  {
 @Input() projectId!: number;
 @Output() onNewGeneration = new EventEmitter();
 @Output() navigateToStories = new EventEmitter<any>();
+@Output() onOpenApiTesting = new EventEmitter<void>();
   private api = inject(ApiService);
 sanitizer = inject(DomSanitizer);
   projectData: any;

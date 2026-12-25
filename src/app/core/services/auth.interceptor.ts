@@ -1,8 +1,13 @@
-import { HttpInterceptorFn, HttpRequest, HttpHandlerFn } from '@angular/common/http';
+import { HttpContextToken, HttpInterceptorFn, HttpRequest, HttpHandlerFn } from '@angular/common/http';
+
+export const SKIP_LEGACY_BEARER_AUTH = new HttpContextToken<boolean>(() => false);
 
 export const authInterceptor: HttpInterceptorFn = (req: HttpRequest<unknown>, next: HttpHandlerFn) => {
+  if (req.context.get(SKIP_LEGACY_BEARER_AUTH)) {
+    return next(req);
+  }
+
   const token = sessionStorage.getItem('access_token');
-  console.log('AuthInterceptor: Intercepting request, token:', token);
 
   // Clone the request and add the Bearer token
   if (token) {

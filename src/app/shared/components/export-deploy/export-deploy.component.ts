@@ -1,17 +1,6 @@
-import { Component, Input, Output, EventEmitter, inject } from '@angular/core';
+import { Component, Input, Output, EventEmitter } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms'; // Required for ngModel
-import { ToasterService } from '../../../core/services/toaster.service';
-import JSZip from 'jszip';
-import * as XLSX from 'xlsx';
-// Helper interface for the export options (defined in previous step)
-interface ExportOption {
-  label: string;
-  description: string;
-  iconClass: string; 
-  message: string;
-  disabled?: boolean; 
-}
 
 @Component({
   selector: 'app-export-deploy',
@@ -42,26 +31,6 @@ interface ExportOption {
         </div>
       </div>
 
-      <h3 class="text-xl font-semibold text-text-default mb-4">Export & Integration Options</h3>
-      <div class="grid grid-cols-1 gap-6">
-              <div *ngFor="let option of exportOptions" 
-             (click)="option.disabled ? null : downloadProjectBundle()" 
-             [ngClass]="{'opacity-50 cursor-not-allowed': option.disabled}"
-             class="p-6 bg-bg-primary rounded-lg border border-border-default hover:border-highlight transition-all cursor-pointer flex items-center space-x-6">
-          
-  <div class="p-4 bg-highlight/10 rounded-full text-highlight">
-            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
-            </svg>
-          </div>
-          
-          <div>
-            <p class="text-text-default font-medium">{{ option.label }}</p>
-            <p class="text-xs text-gray-400">{{ option.description }}</p>
-          </div>
-        </div>
-      </div>
-      
       <div class="mt-8 pt-6 border-t border-border-default">
         <h3 class="text-text-default font-medium mb-2">Push to Jira</h3>
         <p class="text-xs text-gray-400 mb-3">Direct integration with your project management</p>
@@ -93,89 +62,13 @@ interface ExportOption {
 export class ExportDeployComponent {
   @Input({ required: true }) totalTestCases: number = 0;
   @Input({ required: true }) totalAutomationScripts: number = 0;
-  @Input() testCases: any[] = []; 
-  @Input() automationScripts: any = {};
   @Input() storyId?: string;
   @Input() jobId?: string;
   @Output() goBack = new EventEmitter<void>();
   @Output() startNew = new EventEmitter<void>();
-  private toaster = inject(ToasterService);
   jiraUrl: string = '';
   successMessage: string | null = null;
   isJiraPushing: boolean = false;
-
-  exportOptions: ExportOption[] = [
-    { 
-      label: 'Download Project Bundle (.zip)', 
-      description: 'Includes Excel Test Cases and framework-specific Automation Scripts', 
-      iconClass: 'download', 
-      message: 'Project bundle generated successfully!' 
-    }
-  ];
-  private getExtension(frameworkStr: string): string {
-    if (!frameworkStr) return 'txt';
-        const fw = frameworkStr.toLowerCase();
-    if (fw.includes('selenium') && fw.includes('java')) return 'java';
-    if (fw.includes('selenium') && fw.includes('python')) return 'py';
-    if (fw.includes('playwright')) return 'js';
-    if (fw.includes('cypress')) return 'js';
-    if (fw.includes('database') || fw.includes('sql')) return 'sql';
-    return 'txt';
-  }
-
- async downloadProjectBundle() {
-    this.toaster.show('Preparing your download bundle...', 'success');
-    const zip = new JSZip();
-
-    try {
-      // 1. GENERATE EXCEL FILE (In-memory)
-      const dataToExport = this.testCases.map(tc => ({
-        ID: tc.ID,
-        Title: tc.Title,
-        Type: tc.Type,
-        Priority: tc.Priority,
-        Preconditions: tc.Preconditions,
-        Steps: tc.Steps,
-        Expected_Results: tc['Expected Results'] || tc.ExpectedResults
-      }));
-
-      const ws = XLSX.utils.json_to_sheet(dataToExport);
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'TestCases');
-      
-      // Write to a buffer instead of a file
-      const excelBuffer = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
-      zip.file("Functional_Test_Cases.xlsx", excelBuffer);
-
-      // 2. ADD AUTOMATION SCRIPTS
-      const scriptsFolder = zip.folder("automation_scripts");
-      
-      Object.keys(this.automationScripts).forEach(id => {
-        const scriptData = this.automationScripts[id];
-        if (scriptData && scriptData.script) {
-          // Use our mapping to find the right extension based on the 'framework' key in the response
-          const extension = this.getExtension(scriptData.framework);
-          const content = scriptData.script.join('\n');
-          scriptsFolder?.file(`${id}_Test.${extension}`, content);
-        }
-      });
-
-      // 3. GENERATE AND TRIGGER DOWNLOAD
-      const content = await zip.generateAsync({ type: "blob" });
-      const fileName = `SageScript_Project_${new Date().getTime()}.zip`;
-      
-      const link = document.createElement('a');
-      link.href = URL.createObjectURL(content);
-      link.download = fileName;
-      link.click();
-      URL.revokeObjectURL(link.href);
-
-      this.toaster.show('Bundle downloaded!', 'success');
-    } catch (error) {
-      console.error(error);
-      this.toaster.show('Failed to generate bundle', 'error');
-    }
-  }
 
   pushToJira(): void {
     if (this.jiraUrl) {

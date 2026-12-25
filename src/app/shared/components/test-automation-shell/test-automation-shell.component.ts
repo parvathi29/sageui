@@ -1,5 +1,5 @@
 //app-test-automation-shell component
-import { Component, inject, Input, OnChanges, OnInit, signal, SimpleChanges } from '@angular/core';
+import { Component, HostListener, inject, Input, OnChanges, OnInit, signal, SimpleChanges } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ProgressStepperComponent } from '../progress-stepper/progress-stepper.component';
 import { InputRequirementsComponent } from '../input-requirements/input-requirements.component';
@@ -25,7 +25,11 @@ import { ToasterService } from '../../../core/services/toaster.service';
 import { AdminDashboardComponent } from '../admin-dashboard/admin-dashboard.component';
 import { ProjectViewComponent } from '../project-view/project-view.component';
 import { ActivatedRoute, Router } from '@angular/router';
-type AppView = 'landing'|'onboarding'|'login'| 'dashboard' | 'project-view'|'new-generation' | 'scheduled-jobs'|'admin'|'project-view'|'review'|'export';
+import { ServicesComponent } from '../services/services.component';
+import { ApiTestingDashboardComponent } from '../api-testing-dashboard/api-testing-dashboard.component';
+import { ApiWorkspaceLoginComponent } from '../api-workspace-login/api-workspace-login.component';
+import { SageApiService, sageApiErrorMessage } from '../../../core/services/sage-api.service';
+type AppView = 'landing'|'onboarding'|'login'|'api-login'|'services'|'api-testing'|'dashboard'|'project-view'|'new-generation'|'scheduled-jobs'|'admin'|'review'|'export';
 type TestType = 'Functional' | 'Unit'; 
 @Component({
   selector: 'app-test-automation-shell',
@@ -49,7 +53,10 @@ type TestType = 'Functional' | 'Unit';
     ScheduledJobsComponent,
     LoginComponent,
     OnboardingComponent,
-    ToasterComponent
+    ToasterComponent,
+    ServicesComponent,
+    ApiTestingDashboardComponent,
+    ApiWorkspaceLoginComponent
 ],
   template: `
 
@@ -58,11 +65,33 @@ type TestType = 'Functional' | 'Unit';
   (goBack)="currentView.set('landing')">
 </app-onboarding>
   <app-login *ngIf="currentView() === 'login'" (loginSuccess)="handleLogin($event)"></app-login>
+  <app-api-workspace-login
+    *ngIf="currentView() === 'api-login'"
+    (loginSuccess)="handleSageLoginSuccess()">
+  </app-api-workspace-login>
 
- <div *ngIf="currentView() !== 'login' && currentView() !== 'onboarding' && currentView() !== 'landing'"  class="min-h-screen flex flex-col transition-colors duration-300 bg-bg-primary text-text-default">
-      <header class="h-16 bg-bg-secondary border-b border border-border-default flex items-center justify-between  px-8 sticky top-0 z-10 transition-colors duration-300">
+  <app-services
+    *ngIf="currentView() === 'services'"
+    (serviceSelected)="handleServiceSelected($event)"
+    (returnToLanding)="handleReturnToLanding()">
+  </app-services>
+
+ <div *ngIf="currentView() !== 'login' && currentView() !== 'api-login' && currentView() !== 'onboarding' && currentView() !== 'landing' && currentView() !== 'services'"  class="min-h-screen flex flex-col transition-colors duration-300 bg-bg-primary text-text-default">
+      <header class="h-16 bg-bg-secondary border-b border border-border-default flex items-center justify-between px-4 md:px-8 sticky top-0 z-10 transition-colors duration-300">
          <div class="flex w-full items-center justify-between">
           <div class="flex items-center space-x-2">
+            <button type="button" class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border-default text-gray-500 hover:text-highlight focus:outline-none focus:ring-2 focus:ring-highlight/50 md:hidden"
+                    (click)="mobileNavOpen = !mobileNavOpen"
+                    [attr.aria-expanded]="mobileNavOpen"
+                    aria-controls="app-navigation"
+                    [attr.aria-label]="mobileNavOpen ? 'Close navigation menu' : 'Open navigation menu'">
+              <svg *ngIf="!mobileNavOpen" class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+              </svg>
+              <svg *ngIf="mobileNavOpen" class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+              </svg>
+            </button>
             <img src="/assets/Sagescript-logo.png" alt="SageScript Logo" class="w-30 h-10">
             <!-- <svg width="20px" height="20px" viewBox="0 0 512 512" id="icons" xmlns="http://www.w3.org/2000/svg"><path d="M259.92,262.91,216.4,149.77a9,9,0,0,0-16.8,0L156.08,262.91a9,9,0,0,1-5.17,5.17L37.77,311.6a9,9,0,0,0,0,16.8l113.14,43.52a9,9,0,0,1,5.17,5.17L199.6,490.23a9,9,0,0,0,16.8,0l43.52-113.14a9,9,0,0,1,5.17-5.17L378.23,328.4a9,9,0,0,0,0-16.8L265.09,268.08A9,9,0,0,1,259.92,262.91Z" fill="none" stroke="#8b7bfd" stroke-linecap="round" stroke-linejoin="round" stroke-width="32"/><polygon points="108 68 88 16 68 68 16 88 68 108 88 160 108 108 160 88 108 68" fill="none" stroke="#8b7bfd" stroke-linecap="round" stroke-linejoin="round" stroke-width="32"/><polygon points="426.67 117.33 400 48 373.33 117.33 304 144 373.33 170.67 400 240 426.67 170.67 496 144 426.67 117.33" fill="none" stroke="#8b7bfd" stroke-linecap="round" stroke-linejoin="round" stroke-width="32"/></svg> -->
              <!-- <div class="flex flex-col leading-tight"> -->
@@ -144,21 +173,33 @@ type TestType = 'Functional' | 'Unit';
       </header>
       <div class="flex flex-1 overflow-hidden">
         
-        <aside *ngIf="currentView() !== 'landing'" class="w-64 border-r border-border-default bg-bg-secondary flex flex-col transition-all duration-300">
+        <aside *ngIf="currentView() !== 'landing'" id="app-navigation"
+               [ngClass]="mobileNavOpen
+                 ? 'fixed inset-x-0 top-16 z-40 max-h-[calc(100vh-4rem)] w-full overflow-y-auto md:static md:z-auto md:h-auto md:max-h-none md:w-64 md:overflow-visible'
+                 : 'hidden md:flex md:w-64'"
+               class="border-r border-border-default bg-bg-secondary flex flex-col transition-all duration-300">
           <div class="p-6 space-y-8 flex-1">
             
             <nav class="space-y-1">
 
               <p class="text-[10px] font-bold text-gray-500 uppercase tracking-widest px-3 mb-2">Portfolio</p>
-              <button (click)="currentView.set('dashboard')" [ngClass]="{'bg-highlight/10 text-highlight': currentView() === 'dashboard'}" class="w-full flex items-center p-3 rounded-xl hover:bg-bg-primary text-gray-400 transition-all font-medium">
+              <button (click)="openServices()" class="w-full flex items-center p-3 rounded-xl hover:bg-bg-primary text-gray-400 transition-all font-medium">
+                <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" stroke-width="2"/></svg>
+                Services
+              </button>
+              <button (click)="openApiTesting()" [ngClass]="{'bg-highlight/10 text-highlight': currentView() === 'api-testing'}" class="w-full flex items-center p-3 rounded-xl hover:bg-bg-primary text-gray-400 transition-all font-medium">
+                <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M8 3h8m-4 0v18M5 8l-3 4 3 4m14-8l3 4-3 4M9 12h6" stroke-width="2"/></svg>
+                API Testing
+              </button>
+              <button (click)="currentView.set('dashboard'); closeMobileNavigation()" [ngClass]="{'bg-highlight/10 text-highlight': currentView() === 'dashboard'}" class="w-full flex items-center p-3 rounded-xl hover:bg-bg-primary text-gray-400 transition-all font-medium">
                 <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
                 Dashboard
               </button>
-              <button (click)="currentView.set('new-generation');currentStep=1" [ngClass]="{'bg-highlight/10 text-highlight': currentView() === 'new-generation'}" class="w-full flex items-center p-3 rounded-xl hover:bg-bg-primary text-gray-400 transition-all font-medium">
+              <button (click)="currentView.set('new-generation');currentStep=1;closeMobileNavigation()" [ngClass]="{'bg-highlight/10 text-highlight': currentView() === 'new-generation'}" class="w-full flex items-center p-3 rounded-xl hover:bg-bg-primary text-gray-400 transition-all font-medium">
                 <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M12 4v16m8-8H4"/></svg>
                 New Generation
               </button>
-              <button (click)="currentView.set('scheduled-jobs')" [ngClass]="{'bg-highlight/10 text-highlight': currentView() === 'scheduled-jobs'}" class="w-full flex items-center p-3 rounded-xl hover:bg-bg-primary text-gray-400 transition-all font-medium">
+              <button (click)="currentView.set('scheduled-jobs');closeMobileNavigation()" [ngClass]="{'bg-highlight/10 text-highlight': currentView() === 'scheduled-jobs'}" class="w-full flex items-center p-3 rounded-xl hover:bg-bg-primary text-gray-400 transition-all font-medium">
                 <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                 Scheduled Jobs
               </button>
@@ -167,7 +208,7 @@ type TestType = 'Functional' | 'Unit';
               <ng-container *ngIf="currentUser()?.tenants?.[0]?.role?.toLowerCase() === 'admin'">
   <div class="pt-4 mt-4 border-t border-border-default">
     <p class="text-[10px] font-black text-gray-500 uppercase px-4 mb-2 tracking-widest">Management</p>
-    <button (click)="currentView.set('admin')" 
+    <button (click)="currentView.set('admin');closeMobileNavigation()"
             [ngClass]="{'bg-highlight/10 text-highlight': currentView() === 'admin'}"
             class="w-full flex items-center px-4 py-3 text-gray-400 hover:text-white rounded-xl transition-all">
       <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -182,7 +223,7 @@ type TestType = 'Functional' | 'Unit';
   [projects]="projects()"
   (toggle)="toggleProject($event)"
   (onSelect)="onSidebarProjectClick($event)"
-  (onCreateRequest)="showprojmodel.set(true)"
+  (onCreateRequest)="showprojmodel.set(true);closeMobileNavigation()"
 />
 <app-project-model
   *ngIf="showprojmodel()"
@@ -195,6 +236,11 @@ type TestType = 'Functional' | 'Unit';
 
       <main class="flex-1 overflow-y-auto p-4 custom-scrollbar">
     <app-toaster></app-toaster>
+    <app-api-testing-dashboard
+      *ngIf="currentView() === 'api-testing'"
+      [projectName]="selectedProjectName"
+      (signOut)="logoutSage()">
+    </app-api-testing-dashboard>
     <app-landing-page *ngIf="currentView() === 'landing'" (getStarted)="onGetStarted()"
 (tryDemo)="currentView.set('onboarding')">
 </app-landing-page>
@@ -208,7 +254,8 @@ type TestType = 'Functional' | 'Unit';
      
     <app-project-view *ngIf="currentView() === 'project-view'"
       [projectId]="selectedProjectId ? +selectedProjectId : 0" 
-      (navigateToStories)="viewStories($event)">
+      (navigateToStories)="viewStories($event)"
+      (onOpenApiTesting)="openApiTesting()">
     </app-project-view>
   
     <app-scheduled-jobs *ngIf="currentView() === 'scheduled-jobs'" (onReview)="handleJobReview($event)"></app-scheduled-jobs>
@@ -306,6 +353,7 @@ type TestType = 'Functional' | 'Unit';
       (goBack)="currentView.set('project-view')"
     ></app-review-validate>
   }
+
   @if (currentView() === 'export') {
     <app-export-deploy
       [storyId]="activeStoryData?.storyId"
@@ -353,6 +401,7 @@ export class TestAutomationShellComponent {
   activeStoryData: any = null;
   currentView = signal<AppView>('login');
   currentStep: number = 1;
+  mobileNavOpen = false;
   receivedData: any = null; 
   currentTestType: TestType = 'Functional';
   generationData: GenerationResult | null = null;
@@ -373,7 +422,14 @@ projects = signal<ProjectFolder[]>([
 currentUser = signal<UserSession | null>(null);
   projectData: any = null;
 
-constructor(private apiService: ApiService,private router: Router,private route: ActivatedRoute) {}
+constructor(
+  private apiService: ApiService,
+  private sageApi: SageApiService,
+  private router: Router,
+  private route: ActivatedRoute
+) {}
+
+private sageLoginNextUrl: string | null = null;
 
 
 private addToParent(
@@ -408,12 +464,108 @@ ngOnInit() {
       this.handleLockdown();
     });
       this.route.queryParams.subscribe(params => {
+    this.selectedProjectId = params['projectId'] ?? null;
+    this.sageLoginNextUrl = this.safeInternalUrl(params['next']) ?? this.sageLoginNextUrl;
     if (params['view'] === 'onboarding') {
       this.currentView.set('onboarding');
+    } else if (params['view'] === 'services') {
+      this.currentView.set('services');
+    } else if (params['view'] === 'api-testing') {
+      this.currentView.set('api-testing');
+    } else if (params['view'] === 'api-login') {
+      this.currentView.set('api-login');
     } else {
       this.currentView.set('login'); // default
     }
   });
+  }
+
+  @HostListener('window:sage-session-expired')
+  handleSageSessionExpired(): void {
+    if (this.currentView() === 'api-login') {
+      return;
+    }
+
+    this.sageLoginNextUrl = this.safeInternalUrl(this.router.url) ?? this.apiTestingUrl();
+    this.currentView.set('api-login');
+    this.router.navigate(['/app'], {
+      queryParams: { view: 'api-login', next: this.sageLoginNextUrl }
+    });
+  }
+
+  @HostListener('document:keydown.escape')
+  closeMobileNavigation(): void {
+    this.mobileNavOpen = false;
+  }
+
+  handleSageLoginSuccess(): void {
+    const nextUrl = this.sageLoginNextUrl;
+    this.sageLoginNextUrl = null;
+    if (nextUrl) {
+      this.router.navigateByUrl(nextUrl);
+    } else {
+      this.openApiTesting();
+    }
+  }
+
+  logoutSage(): void {
+    this.sageApi.logout().subscribe({
+      next: () => {
+        this.sageLoginNextUrl = this.apiTestingUrl();
+        this.currentView.set('api-login');
+        this.router.navigate(['/app'], {
+          queryParams: { view: 'api-login', next: this.sageLoginNextUrl }
+        });
+      },
+      error: error => this.toaster.show(sageApiErrorMessage(error), 'error')
+    });
+  }
+
+  private safeInternalUrl(value: unknown): string | null {
+    if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//')) {
+      return null;
+    }
+
+    try {
+      const target = new URL(value, window.location.origin);
+      return target.origin === window.location.origin
+        ? `${target.pathname}${target.search}${target.hash}`
+        : null;
+    } catch {
+      return null;
+    }
+  }
+
+  private apiTestingUrl(): string {
+    return this.router.serializeUrl(this.router.createUrlTree(['/app'], {
+      queryParams: { view: 'api-testing', projectId: this.selectedProjectId }
+    }));
+  }
+
+  handleServiceSelected(serviceId: string): void {
+    if (serviceId === 'api-testing') {
+      this.openApiTesting();
+    }
+  }
+
+  handleReturnToLanding(): void {
+    this.router.navigate(['/']);
+  }
+
+  openServices(): void {
+    this.closeMobileNavigation();
+    this.currentView.set('services');
+    this.router.navigate(['/app'], { queryParams: { view: 'services', projectId: this.selectedProjectId } });
+  }
+
+  openApiTesting(): void {
+    this.closeMobileNavigation();
+    this.currentView.set('api-testing');
+    this.router.navigate(['/app'], { queryParams: { view: 'api-testing', projectId: this.selectedProjectId } });
+  }
+
+  get selectedProjectName(): string | null {
+    return this.flatProjectsList.find(project => project.id === this.selectedProjectId)?.name ?? null;
   }
 
 
@@ -456,6 +608,7 @@ get activeProjectId(): string {
   return match ? match.id.toString() : '';
 }
 onSidebarProjectClick(id: string) {
+  this.closeMobileNavigation();
   this.selectedProjectId = id;
   this.currentView.set('project-view');
 }
